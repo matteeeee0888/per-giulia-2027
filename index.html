@@ -1156,6 +1156,7 @@
       </div>
       <div id="previewBanner" class="preview-banner hidden">
         Modalità anteprima attiva (tutte le buste sbloccate)
+        <button type="button" id="resetStateBtn">Reset</button>
         <button type="button" id="exitPreviewBtn">Torna a modalità reale</button>
       </div>
     </header>
@@ -1274,13 +1275,23 @@
 
   <script>
     const WHATSAPP_PHONE = "393273598677";
-    const STORAGE_AUTH = "giulia_2027_auth_v1";
-    const STORAGE_LETTER = "giulia_2027_letter_v1";
-    const STORAGE_OPENED = "giulia_2027_opened_v1";
-    const STORAGE_DATES = "giulia_2027_dates_v1";
-    const STORAGE_JOLLY = "giulia_2027_jolly_v1";
-    const STORAGE_BONUS = "giulia_2027_bonus_v1";
-    const STORAGE_TRIP = "giulia_2027_trip_v1";
+    const STORAGE_AUTH = "giulia_2027_auth_v2";
+    const STORAGE_LETTER = "giulia_2027_letter_v2";
+    const STORAGE_OPENED = "giulia_2027_opened_v2";
+    const STORAGE_DATES = "giulia_2027_dates_v2";
+    const STORAGE_JOLLY = "giulia_2027_jolly_v2";
+    const STORAGE_BONUS = "giulia_2027_bonus_v2";
+    const STORAGE_TRIP = "giulia_2027_trip_v2";
+
+    const ALL_STORAGE_KEYS = [
+      STORAGE_AUTH, STORAGE_LETTER, STORAGE_OPENED,
+      STORAGE_DATES, STORAGE_JOLLY, STORAGE_BONUS, STORAGE_TRIP
+    ];
+
+    if (new URLSearchParams(window.location.search).get("reset") === "1") {
+      ALL_STORAGE_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch {} });
+      history.replaceState(null, "", window.location.pathname);
+    }
 
     const QUESTIONS = [
       {
@@ -1823,6 +1834,11 @@
         renderDashboard();
         showToast(previewMode ? "Modalità anteprima attiva" : "Modalità reale attiva");
       }
+    });
+
+    document.getElementById("resetStateBtn").addEventListener("click", () => {
+      ALL_STORAGE_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch {} });
+      window.location.href = window.location.pathname;
     });
 
     document.getElementById("exitPreviewBtn").addEventListener("click", () => {
