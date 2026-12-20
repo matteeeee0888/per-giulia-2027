@@ -156,7 +156,8 @@
       margin-bottom: 18px;
     }
 
-    .gate-input {
+    .gate-input,
+    .gate-select {
       width: 100%;
       padding: 14px 16px;
       font-size: 16px;
@@ -166,11 +167,24 @@
       border: 1.5px solid var(--border);
       border-radius: 12px;
       text-align: center;
+      text-align-last: center;
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
     }
 
-    .gate-input:focus {
+    .gate-select {
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236C625E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      padding-right: 40px;
+      padding-left: 40px;
+    }
+
+    .gate-input:focus,
+    .gate-select:focus {
       border-color: var(--burgundy);
       box-shadow: 0 0 0 4px rgba(125, 46, 58, 0.08);
     }
@@ -1110,6 +1124,33 @@
       font-size: 16px;
       color: var(--ink-muted);
     }
+
+    /* ---------------- MOBILE POLISH ---------------- */
+    @media (max-width: 560px) {
+      #gate { padding: 18px 14px; }
+      .gate-card { padding: 30px 20px 26px; border-radius: 18px; }
+      .script-title { font-size: 34px; }
+      .q-label { font-size: 18px; min-height: 52px; }
+
+      #app { padding: 26px 14px 52px; }
+      .hero { margin-bottom: 26px; }
+      .hero-note { font-size: 14.5px; }
+      .grid { grid-template-columns: 1fr; gap: 14px; }
+      .env-card { min-height: 186px; padding: 18px 18px 16px; }
+      .env-month { font-size: 26px; }
+
+      .bonus-card { padding: 24px 18px; }
+      .bonus-title { font-size: 26px; }
+      .jolly-grid { grid-template-columns: 1fr; gap: 14px; }
+
+      .modal-box, .letter-box { padding: 26px 18px 22px; border-radius: 18px; }
+      .modal-title { font-size: 23px; }
+      .letter-greeting { font-size: 27px; }
+      .letter-body { font-size: 15px; line-height: 1.65; }
+      .cal-day { font-size: 14px; min-height: 36px; }
+      .envelope-3d { width: 290px; height: 192px; }
+      .env-seal-btn { top: 80px; width: 54px; height: 54px; }
+    }
   </style>
 </head>
 <body>
@@ -1130,7 +1171,8 @@
 
       <form id="gateForm" autocomplete="off">
         <div class="q-label" id="qText"></div>
-        <input type="text" id="qInput" class="gate-input" placeholder="Scrivi qui la risposta..." required />
+        <select id="qSelect" class="gate-select hidden" aria-label="Seleziona il giorno"></select>
+        <input type="text" id="qInput" class="gate-input hidden" placeholder="Scrivi qui la risposta..." />
         <button type="submit" class="btn-primary" id="qBtn">Continua</button>
         <div class="gate-feedback" id="qFeedback"></div>
       </form>
@@ -1295,7 +1337,14 @@
 
     const QUESTIONS = [
       {
+        q: "Qual è il giorno del vostro fidanzamento?",
+        type: "select",
+        check: (val) => val === "8",
+        wrong: "Pensa bene al nostro numero fortunato!"
+      },
+      {
         q: "Chi è il ragazzo più bello del mondo?",
+        type: "text",
         check: (val) => {
           const v = normalize(val);
           return v === "matteo" || v === "matteo giaccone" || v === "te" || v === "tu";
@@ -1303,15 +1352,8 @@
         wrong: "Mmm riprova... questa era facilissima!"
       },
       {
-        q: "Qual è la data del vostro fidanzamento?",
-        check: (val) => {
-          const v = normalize(val);
-          return v === "8" || v === "08" || v === "otto" || /^0?8\b/.test(v);
-        },
-        wrong: "Pensa bene al nostro numero fortunato!"
-      },
-      {
         q: "Qual è la meta del vostro prossimo viaggio assieme?",
+        type: "text",
         check: (val) => {
           const v = normalize(val);
           return v.includes("new york") || v === "newyork" || v === "ny" || v === "nyc";
@@ -1462,27 +1504,53 @@
     const appEl = document.getElementById("app");
     const gateCard = document.getElementById("gateCard");
     const qText = document.getElementById("qText");
+    const qSelect = document.getElementById("qSelect");
     const qInput = document.getElementById("qInput");
     const qBtn = document.getElementById("qBtn");
     const qFeedback = document.getElementById("qFeedback");
 
+    // Populate day dropdown 1..31
+    (function initDaySelect() {
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Scegli il numero...";
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      qSelect.appendChild(placeholder);
+      for (let d = 1; d <= 31; d++) {
+        const opt = document.createElement("option");
+        opt.value = String(d);
+        opt.textContent = String(d);
+        qSelect.appendChild(opt);
+      }
+    })();
+
     function renderStep() {
       const item = QUESTIONS[stepIdx];
       qText.textContent = item.q;
-      qInput.value = "";
       qFeedback.textContent = "";
       qBtn.textContent = stepIdx === QUESTIONS.length - 1 ? "Sblocca il 2027" : "Continua";
       for (let i = 0; i < 3; i++) {
         const dot = document.getElementById("dot" + i);
         dot.className = "step-dot" + (i < stepIdx ? " done" : i === stepIdx ? " active" : "");
       }
-      setTimeout(() => qInput.focus(), 60);
+      if (item.type === "select") {
+        qSelect.classList.remove("hidden");
+        qInput.classList.add("hidden");
+        qSelect.value = "";
+      } else {
+        qSelect.classList.add("hidden");
+        qInput.classList.remove("hidden");
+        qInput.value = "";
+        setTimeout(() => qInput.focus(), 60);
+      }
     }
 
     document.getElementById("gateForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const item = QUESTIONS[stepIdx];
-      if (item.check(qInput.value)) {
+      const answer = item.type === "select" ? qSelect.value : qInput.value;
+      if (item.check(answer)) {
         stepIdx++;
         if (stepIdx >= QUESTIONS.length) {
           localStorage.setItem(STORAGE_AUTH, "1");
